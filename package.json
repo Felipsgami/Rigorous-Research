@@ -1,0 +1,11 @@
+{
+  "name": "rigorous-research",
+  "private": true,
+  "description": "Deep research with the rigour of a scientific paper, searched in the topic's language of origin first (any script), written in English, Portuguese, Spanish, French or German.",
+  "license": "MIT",
+  "repository": "github:Felipsgami/Rigorous-Research",
+  "keywords": ["pi-package", "agent-skill", "deep-research"],
+  "pi": {
+    "skills": ["./"]
+  }
+}

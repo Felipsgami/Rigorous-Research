@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rigorous Research"
+  short_description: "Deep research with verified citations, origin language first"
+  default_prompt: "Use $rigorous-research to research this in depth and write a cited report: "
