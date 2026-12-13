@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-<a href="https://github.com/Felipsgami/Rigorous-Research/actions/workflows/tests.yml"><img src="https://github.com/Felipsgami/Rigorous-Research/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
+
 <img src="https://img.shields.io/badge/benchmark-21%2F21%20seeded%20errors-2E5A55" alt="benchmark 21/21">
 <img src="https://img.shields.io/badge/sources-22%20scholarly%20indexes-A8842F" alt="22 sources">
 <img src="https://img.shields.io/badge/search-origin%20language%20first-C42021" alt="origin language first">
