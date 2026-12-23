@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5.0 · 2026-12-23
+
+### Added
+- **The public record behind a biomedical paper** (`bio`, `scripts/biomed.py`; MCP tool `biomed_lookup`), free and without a key: `trial` (ClinicalTrials.gov: registered outcomes, enrolment, registration against start date, posted results), `paper` (Europe PMC: notices, published comments, the trials behind it), `preprint` (bioRxiv and medRxiv, Crossref and a title search: versions and the published article), `cite` (journal, year, volume, page and author → the one record), `drug` (ChEMBL and Drugs@FDA), `variant` (CIViC), `disease` (Open Targets) and `related` (PubMed). A service that does not answer is reported as not checked, never as an absence.
+- **A second source for notices** in `meta` and `doi`: what MEDLINE indexes, next to Crossref's `updated-by`. It carries errata the publisher never linked (the 2014 erratum of PREDIMED 2013, for one).
+- **Figures tied to their code** (`trace`): runs the script, records script, data and output by hash, copies what it printed to `temp/calculations.md`. New gate check `figures-traceable`: an image is traced and unchanged, or credited to a source.
+- **Continuing an earlier run** (`init --extends <tag>`): `temp/earlier.md` with the old question, its open points and its notes with their age.
+
+### Notes
+- A trial that started after a paper was published is not taken for that paper's registration, even when its sponsor files the paper under results.
+- The code talks to the public services directly and was written for this repository; it needs no connector.
+
+### Tests
+- Offline tests: 64. Live tests: 5 (the new one asks every registry `bio` uses). Seeded-error benchmark: 23 of 23, with two new cases for figures.
+
 ## 1.4.0 · 2026-12-12
 
 ### Added

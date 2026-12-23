@@ -54,6 +54,15 @@ def report_mut(p, old, new):
     f.write_text(json.dumps(cur), encoding="utf-8")
 
 
+def stale_figure(p):
+    (p / "data.csv").write_text("1,2\n", encoding="utf-8")
+    (p / "plot.py").write_text("open('fig.png','wb').write(open('data.csv','rb').read())", encoding="utf-8")
+    subprocess.run([PY, RESEARCH, "--dir", str(p.parent), "trace", p.name, "plot.py", "--data", "data.csv", "--out", "fig.png"], check=True,
+                   capture_output=True)
+    (p / "data.csv").write_text("1,3\n", encoding="utf-8")
+    fx.edit(p / "draft.md", "## What remains uncertain", "![Firing rate](fig.png)\n\n## What remains uncertain")
+
+
 # name, check that must fail, needs network, mutation(p)
 CASES = [
     ("dangling citation", "no-dangling-citations", False,
@@ -80,6 +89,10 @@ CASES = [
     ("chatbot trace pasted into the text", "no-process-leaks", False,
      lambda p: fx.edit(p / "draft.md", "and their disagreement [s03].",
                        "and their disagreement :contentReference[oaicite:2]{index=2} [s03].")),
+    ("figure with no code, data or source behind it", "figures-traceable", False,
+     lambda p: ((p / "fig.png").write_bytes(b"not traced"),
+                fx.edit(p / "draft.md", "## What remains uncertain", "![Firing rate](fig.png)\n\n## What remains uncertain"))),
+    ("data changed after the figure was made", "figures-traceable", False, stale_figure),
     ("language of origin missing from the sources", "source-languages", False,
      lambda p: fx.edit(p / "decomposition.json", '"profile": "brief"', '"profile": "brief", "origin_language": "ja"')),
     ("checker skipped at standard level", "checker-ran", False,

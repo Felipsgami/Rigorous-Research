@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+research/
+bench/RESULTS-ci.md
+.venv/
+bench/draco/

@@ -1,0 +1,54 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"   # weekly: the live run catches an API that changed under us
+
+jobs:
+  offline:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.9", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -p "test_offline.py" -v
+
+  latex:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends latexmk texlive-latex-recommended texlive-latex-extra texlive-xetex texlive-luatex texlive-lang-portuguese texlive-lang-english texlive-lang-european texlive-lang-cjk texlive-lang-arabic texlive-lang-other lmodern fonts-noto-core fonts-noto-cjk pandoc
+      - run: pip install -r requirements.txt
+      - run: python -m unittest tests.test_latex_compile -v
+
+  live-and-bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: live API tests
+        env:
+          RR_LIVE: "1"
+        run: python -m unittest tests.test_live -v
+      - name: seeded-error benchmark
+        run: python bench/run_bench.py --out bench/RESULTS-ci.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-results
+          path: bench/RESULTS-ci.md

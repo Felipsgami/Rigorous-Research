@@ -22,7 +22,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
-VERSION = "1.1.0"
+VERSION = "1.5.0"
 UA = {"User-Agent": f"rigorous-research/{VERSION} (academic search; local script)"}
 
 
@@ -197,6 +197,45 @@ def get_json(url, params=None, headers=None, timeout=30, cache=True):
         return r.json(), r.status
     except Exception:
         return None, "not JSON"
+
+
+# Read-only query endpoints that only accept POST. A fixed list: no address from a page or a record gets here.
+POST_HOSTS = {"civicdb.org", "api.platform.opentargets.org"}
+
+
+def post_json(url, body, timeout=30, cache=True):
+    """POST a query to one of POST_HOSTS, with the same cache, rate limit and retries as get()."""
+    import requests
+    safe_url(url)
+    host = urlsplit(url).hostname
+    if host not in POST_HOSTS or urlsplit(url).scheme != "https":
+        raise Refused(f"POST not allowed to {host}")
+    cpath = cache_dir() / f"{_cache_key(url, {'body': json.dumps(body, sort_keys=True)})}.json"
+    if cache and os.environ.get("RESEARCH_NO_CACHE") != "1" and cpath.exists() and time.time() - cpath.stat().st_mtime < CACHE_TTL:
+        try:
+            return json.loads(json.loads(cpath.read_text(encoding="utf-8"))["text"]), 200
+        except Exception:
+            pass
+    last = "failed"
+    for w in (0, 2, 6):
+        if w:
+            time.sleep(w)
+        try:
+            _wait(host)
+            r = requests.post(url, json=body, headers=user_agent(), timeout=timeout, allow_redirects=False)
+            last = r.status_code
+            if r.status_code in (429, 500, 502, 503, 504):
+                continue
+            if r.status_code != 200:
+                return None, r.status_code
+            d = r.json()
+            if cache and not d.get("errors"):
+                cpath.parent.mkdir(parents=True, exist_ok=True)
+                cpath.write_text(json.dumps({"status": 200, "text": r.text, "ctype": "application/json", "url": url}), encoding="utf-8")
+            return d, 200
+        except Exception as e:
+            last = str(e)[:150]
+    return None, last
 
 
 # ─────────────── fence ───────────────

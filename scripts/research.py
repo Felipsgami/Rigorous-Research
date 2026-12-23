@@ -17,6 +17,9 @@ COMMANDS
   resume [tag]                                              what is done, what is next
   scholar "<query>" [--n 10] [--since YEAR] [--lang xx] [--type article|book] [--order relevance|citations]
                                                             OpenAlex (no key), Crossref fallback
+  bio trial|paper|preprint|cite|drug|variant|disease|related "<target>" [--tag T]
+                                                            public biomedical registries (biomed.py)
+  trace <tag> <script.py> --data F.. --out F..              run a script; tie each figure to its code and data
   crawl <url> [--limit 25] [--map] [--dry-run]              optional, off by default: one site through Firecrawl
   doi <file-or-DOIs...>                                     retracted?, citations, open access
   independence <sources-dir>                                sources that are one voice
@@ -154,14 +157,41 @@ def cmd_init(a):
         tag = f"{slug}-{secrets.token_hex(3)}"
         if not (root() / tag).exists():
             break
+    parent = run_dir(a.extends) if a.extends else None
     p = root() / tag
     (p / "sources").mkdir(parents=True)
     (p / "temp").mkdir()
     lim = {k: v for k, v in (("max_sources", a.max_sources), ("max_notes", a.max_notes)) if v}
     save_run(p, {"tag": tag, "created": now(), "profile": a.profile, "level": a.level, "state": "running", "steps": {},
-                 **({"limits": lim} if lim else {})})
+                 **({"limits": lim} if lim else {}), **({"extends": parent.name} if parent else {})})
+    if parent:
+        write(p / "temp" / "earlier.md", earlier(parent))
+        print(f"extends: {parent.name} · read {p / 'temp' / 'earlier.md'} before planning the search")
     print(f"tag: {tag}\nfolder: {p}\nlevel: {a.level} · steps: {' → '.join(SEQ[a.level])}"
           + (f"\nceilings: {lim}" if lim else ""))
+
+
+def earlier(parent):
+    """What an earlier run leaves to the one that continues it: its question, its open points and its
+    notes with their age. Nothing is copied: a note enters the new run by `vault copy`, re-read if old."""
+    q = read(parent / "query.md").strip() if (parent / "query.md").exists() else "(no query.md)"
+    rep = parent / "report.md"
+    opened = [re.sub(r"^\s*>\s*", "", l).strip() for l in (read(rep).splitlines() if rep.exists() else []) if "[!question]" in l]
+    today, rows = datetime.date.today(), []
+    for sid, s in sorted(load_sources(parent / "sources").items()):
+        fm = s["fm"]
+        try:
+            age = f"{(today - datetime.date.fromisoformat(str(fm.get('accessed', ''))[:10])).days} days"
+        except ValueError:
+            age = "unknown"
+        rows.append(f"| {sid} | {str(fm.get('title', '')).replace('|', '/')[:90]} | {fm.get('doi') or fm.get('url') or ''} | "
+                    f"{fm.get('editorial-state', '')} | {age} | `{parent.name}/sources/{s['file']}` |")
+    return "\n".join([f"# Earlier run: {parent.name}", "",
+                      f"State: {load_run(parent).get('state')} · report: {rep if rep.exists() else 'none'}", "",
+                      "## Its question", q, "", "## Left open", *([f"- {o}" for o in opened] or ["- nothing marked"]), "",
+                      "## Its notes", "| id | title | DOI or URL | editorial state | read | path |", "|---|---|---|---|---|---|", *rows, "",
+                      "Bring a note over with `vault copy <path> <new tag> --id sNN`; run `meta` again on it. Where an old note and a new",
+                      "source disagree, the new source is weighed first, and the new report says what changed."]) + "\n"
 
 
 def _ceilings(p, d):
@@ -223,7 +253,8 @@ def cmd_pause(a):
 def cmd_resume(a):
     p = run_dir(a.tag)
     d = load_run(p)
-    print(f"run: {d['tag']} · profile {d.get('profile')} · level {d['level']} · state {d['state']}\nfolder: {p}")
+    print(f"run: {d['tag']} · profile {d.get('profile')} · level {d['level']} · state {d['state']}\nfolder: {p}"
+          + (f"\nextends: {d['extends']} (temp/earlier.md)" if d.get("extends") else ""))
     nxt = None
     for s in SEQ[d["level"]]:
         st = d["steps"].get(s, {}).get("status", "pending")
@@ -316,6 +347,27 @@ def cmd_fetch(a):
           + (f"\nsaved: {out['saved']}" if out.get("saved") else ""))
     if not a.quiet:
         print(net.fence(out["text"][: a.max_chars], out["url"]))
+
+
+def cmd_bio(a):
+    import biomed
+    target = " ".join(a.target)
+    try:
+        d = biomed.lookup(a.what, target, a.n)
+    except (biomed.Unavailable, net.Refused) as e:
+        sys.exit(f"NOT CHECKED: {e}. Nothing follows from this, not even an absence: try again later.")
+    except ValueError as e:
+        sys.exit(f"ERROR: {e}")
+    if not d:
+        print(f"no record for {target!r}. {biomed.NOTE[a.what]}")
+        sys.exit(1)
+    text = json.dumps(d, ensure_ascii=False, indent=1)
+    print(net.fence(text, f"bio {a.what}: {target}"))
+    print(f"→ {biomed.NOTE[a.what]}")
+    if a.tag:
+        f = run_dir(a.tag) / "temp" / "bio" / (re.sub(r"[^a-z0-9]+", "-", f"{a.what}-{target}".lower()).strip("-")[:70] + ".json")
+        write(f, json.dumps({"at": now(), "query": [a.what, target], "result": d}, ensure_ascii=False, indent=1))
+        print(f"saved: {f}")
 
 
 def cmd_crawl(a):
@@ -580,6 +632,20 @@ def editorial_state(w):
     return out
 
 
+def all_notices(doi, w):
+    """Crossref's notices plus the ones MEDLINE indexes (through Europe PMC), which include errata the
+    publisher never linked. Returns (notices, problem): a service that is down is said, not read as clean."""
+    import biomed
+    out = editorial_state(w)
+    have = {d.lower() for _, d, _ in out}
+    try:
+        extra = biomed.editorial(doi)
+    except (biomed.Unavailable, net.Refused) as e:
+        return out, f"second source for notices not checked ({e})"
+    kinds = {k for k, _, _ in out}
+    return out + [x for x in extra if x[1].lower() not in have and not (x[1].startswith("indexed as") and any("retract" in k for k in kinds))], ""
+
+
 def fold(t):
     import unicodedata
     return "".join(c for c in unicodedata.normalize("NFKD", t or "") if not unicodedata.combining(c)).lower()
@@ -641,7 +707,10 @@ def cmd_meta(a):
                     probs.append(("WARN", "preprint" + (f", published as {pub[0]}: cite the published version" if pub else
                                                          ": check whether it was published; never cite it as peer-reviewed")))
                 rec = fold(str(fm.get("editorial-state", "")))
-                for kind, ndoi, date in editorial_state(w):
+                found, problem = all_notices(doi, w)
+                if problem:
+                    probs.append(("WARN", problem))
+                for kind, ndoi, date in found:
                     lvl = "MISMATCH" if not rec or ("retract" in kind and "retract" not in rec) else "ok"
                     probs.append((lvl, f"{kind} published {date} ({ndoi})" + ("" if lvl == "ok" else
                                  ": the note does not record it in editorial-state: (read the notice; figures may be superseded)")))
@@ -671,7 +740,7 @@ def cmd_doi(a):
             c, cst = http_json(f"https://api.crossref.org/works/{doi}")
             print(f"{'exists' if c else 'NOT FOUND':<11} {doi} · not in OpenAlex ({st}); Crossref: {'found' if c else cst}")
             continue
-        ee = editorial_state(crossref(doi))
+        ee, problem = all_notices(doi, crossref(doi))
         ret = d.get("is_retracted") or any("retract" in k for k, _, _ in ee)
         retracted += bool(ret)
         oa = (d.get("open_access") or {}).get("oa_url") or ""
@@ -679,6 +748,8 @@ def cmd_doi(a):
               f"{d.get('type')} · {(d.get('display_name') or '')[:90]}{' · OA: ' + oa if oa else ''}")
         for kind, ndoi, date in ee:
             print(f"            {kind} {date}: {ndoi} (read the notice: figures and conclusions may have changed)")
+        if problem:
+            print(f"            {problem}")
         time.sleep(0.12)
     print(f"--- {len(dois)} DOIs · {retracted} retracted")
     sys.exit(1 if retracted else 0)
@@ -1013,6 +1084,95 @@ def cmd_formulas(a):
     sys.exit(1 if errors else 0)
 
 
+# ─────────────── figures ───────────────
+def _sha(f):
+    return hashlib.sha256(Path(f).read_bytes()).hexdigest()
+
+
+def _inside(p, name):
+    """A path as recorded in the trace: relative to the run when inside it, absolute otherwise."""
+    f = Path(name)
+    f = (f if f.is_absolute() else p / f if (p / f).exists() or not f.exists() else f).resolve()
+    return f, (f.relative_to(p.resolve()).as_posix() if f.is_relative_to(p.resolve()) else f.as_posix())
+
+
+def cmd_trace(a):
+    """Run the script that makes a figure or a table and record, by hash, the script, the data it read and
+    the files it wrote. The gate then knows whether a figure still comes from that code and that data."""
+    p = run_dir(a.tag)
+    script, sname = _inside(p, a.script)
+    if not script.is_file():
+        sys.exit(f"ERROR: script not found: {script}")
+    data = [_inside(p, x) for x in a.data or []]
+    lost = [n for f, n in data if not f.is_file()]
+    if lost:
+        sys.exit("ERROR: data file(s) not found: " + ", ".join(lost))
+    before = {n: _sha(f) for f, n in data}
+    started = time.time()
+    try:
+        r = subprocess.run([sys.executable, str(script), *(a.args or [])], cwd=p, capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=a.timeout, env={**os.environ, "PYTHONIOENCODING": "utf-8", "MPLBACKEND": "Agg"})
+    except subprocess.TimeoutExpired:
+        sys.exit(f"ERROR: the script ran past {a.timeout} s; nothing recorded")
+    if r.returncode:
+        sys.exit(f"ERROR: the script failed, nothing recorded\n{r.stderr[-1500:]}")
+    outs = [_inside(p, x) for x in a.out]
+    stale = [n for f, n in outs if not f.is_file() or f.stat().st_mtime < started - 2]
+    if stale:
+        sys.exit("ERROR: not written by this run of the script: " + ", ".join(stale))
+    if any(_sha(f) != before[n] for f, n in data):
+        sys.exit("ERROR: the script changed its own input data; keep the data as received and write to another file")
+    tf = p / "temp" / "trace.json"
+    log = json.loads(read(tf)) if tf.exists() else {}
+    for f, n in outs:
+        log[n] = {"sha256": _sha(f), "script": sname, "script_sha256": _sha(script), "data": before, "args": a.args or [],
+                  "at": now(), "python": sys.version.split()[0]}
+    write(tf, json.dumps(log, ensure_ascii=False, indent=1))
+    if r.stdout.strip():
+        cf = p / "temp" / "calculations.md"
+        write(cf, (read(cf).rstrip() + "\n\n" if cf.exists() else "# Calculations\n\n")
+              + f"## {sname} · {now()}\n```\n{r.stdout.strip()[:6000]}\n```\n")
+    print(f"traced: {', '.join(n for _, n in outs)} ← {sname}" + (f" + {', '.join(before)}" if before else " (no data file declared)"))
+
+
+IMG = re.compile(r"!\[((?:[^\[\]]|\[[^\]]*\])*)\]\(\s*<?([^)\s>]+)>?[^)]*\)|<img\b[^>]*?\bsrc=[\"']([^\"']+)[\"'][^>]*>", re.I)
+
+
+def check_figures(text, rep, p):
+    """Every image in the report is either traced to code and data that have not changed since, or carries
+    a citation in its caption (the alt text, its own line or the next paragraph line)."""
+    from urllib.parse import unquote
+    tf = p / "temp" / "trace.json"
+    log, bad, n = json.loads(read(tf)) if tf.exists() else {}, [], 0
+    lines = re.sub(r"```.*?```", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S).splitlines()
+    for i, line in enumerate(lines):
+        for m in IMG.finditer(line):
+            n += 1
+            src = unquote(m.group(2) or m.group(3))
+            after = next((x for x in lines[i + 1:i + 3] if x.strip()), "")
+            cited = bool(re.search(r"(?<![\w\]!])\[(?:s?\d+)(?:\s*,\s*s?\d+)*\](?!\()", (m.group(1) or "") + " " + IMG.sub(" ", line) + " " + after))
+            if re.match(r"(?i)https?:|data:", src):
+                if not cited:
+                    bad.append(f"{src[:60]}: no source in the caption")
+                continue
+            f = next((c for c in ((rep.parent / src).resolve(), (p / src).resolve()) if c.is_file()), None)
+            if f is None:
+                bad.append(f"{src}: file not found")
+                continue
+            t = log.get(_inside(p, str(f))[1])
+            if t is None:
+                if not cited:
+                    bad.append(f"{src}: neither traced to a script (`trace`) nor credited to a source")
+                continue
+            if _sha(f) != t["sha256"]:
+                bad.append(f"{src}: changed after it was traced")
+            for name, h in [(t["script"], t["script_sha256"]), *t["data"].items()]:
+                g = _inside(p, name)[0]
+                if not g.is_file() or _sha(g) != h:
+                    bad.append(f"{src}: {name} {'changed' if g.is_file() else 'is gone'} since the figure was made")
+    return n, bad
+
+
 # ─────────────── gate ───────────────
 # TODO/TBD only in capitals: case-insensitive, the Portuguese word "todo" ("all") was flagged as a leak
 LEAK = re.compile(r"\[s\d+|\[scope:|\bTODO\b|\bTBD\b|(?i:draft\.md|findings\.json|decomposition\.json|self-critique|prolixity control|"
@@ -1092,6 +1252,8 @@ def cmd_gate(a):
            f"{len(langs)} language(s) {dict(sorted(langs.items(), key=lambda x: -x[1]))} (minimum {need} at {d.get('level')})"
            + (f" · MISSING the topic's language of origin ({origin})" if missing else
               (f" · origin {origin} present" if origin else " · declare origin_language in decomposition.json")))
+    n_fig, bad = check_figures(text, rep, p)
+    ok("figures-traceable", not bad, "; ".join(bad[:6]) if bad else f"{n_fig} figure(s)")
     blk = p / "temp" / "blocked.json"
     if blk.exists():
         n_blk = len(json.loads(read(blk)))
@@ -1342,6 +1504,7 @@ def main():
     sp = ap.add_subparsers(dest="cmd", required=True)
     x = sp.add_parser("init", aliases=["iniciar"]); x.add_argument("slug"); x.add_argument("--profile", default="report")
     x.add_argument("--level", choices=list(SEQ), default="standard")
+    x.add_argument("--extends", metavar="TAG", help="continue an earlier run: writes temp/earlier.md with its question, open points and notes")
     x.add_argument("--max-sources", type=int, help="ceiling on source notes, checked at step boundaries")
     x.add_argument("--max-notes", type=int, help="ceiling on all notes (sources, temp, leads)"); x.set_defaults(f=cmd_init)
     x = sp.add_parser("step", aliases=["passo"]); x.add_argument("tag"); x.add_argument("id")
@@ -1381,6 +1544,13 @@ def main():
     x.add_argument("--map", action="store_true", help="only list the site's addresses"); x.add_argument("--search", help="with --map: order by relevance to this")
     x.add_argument("--max-wait", type=int, default=900, help="seconds before the crawl is cancelled")
     x.add_argument("--dry-run", action="store_true", help="show the request and send nothing"); x.set_defaults(f=cmd_crawl)
+    x = sp.add_parser("bio", aliases=["biomed"], help="trials, notices, preprints, drugs, cancer variants, disease genes")
+    x.add_argument("what", choices=["trial", "paper", "preprint", "cite", "drug", "variant", "disease", "related"])
+    x.add_argument("target", nargs="+", help='NCT number, DOI, PMID or name; for cite, a title or "journal|year|volume|page|author"')
+    x.add_argument("--n", type=int, default=20); x.add_argument("--tag", help="also save the answer in the run"); x.set_defaults(f=cmd_bio)
+    x = sp.add_parser("trace", aliases=["rastro"], help="run a script and tie its figures to the code and data behind them")
+    x.add_argument("tag"); x.add_argument("script"); x.add_argument("--data", nargs="*"); x.add_argument("--out", nargs="+", required=True)
+    x.add_argument("--args", nargs="*"); x.add_argument("--timeout", type=int, default=600); x.set_defaults(f=cmd_trace)
     x = sp.add_parser("read", aliases=["ler-arquivo"]); x.add_argument("files", nargs="+"); x.set_defaults(f=cmd_read)
     x = sp.add_parser("blocked", aliases=["bloqueios"]); x.add_argument("tag", nargs="?"); x.set_defaults(f=cmd_blocked)
     x = sp.add_parser("vault", aliases=["acervo"])

@@ -45,6 +45,12 @@ TOOLS = [
     ("fulltext", "Find a LEGAL open-access full text for a DOI (Europe PMC, OpenAlex locations, Unpaywall, CORE), "
                  "save it to the vault library with its provenance, and return it fenced.",
      S(doi=STR("DOI", True), max_chars=INT("truncate the returned text (default 20000)"))),
+    ("biomed_lookup", "Public biomedical registries: a trial (NCT number), a paper's notices, comments and trials (DOI or PMID), a "
+                      "preprint's published version, a printed citation (title, or journal|year|volume|page|author), a drug's status and "
+                      "mechanism, clinical evidence for a cancer variant, genes associated with a disease, or papers related to one. "
+                      "An empty answer means no record here, not that none exists.",
+     S(what=STR("trial, paper, preprint, cite, drug, variant, disease or related", True), target=STR("identifier or name", True),
+       n=INT("max items for variant, disease and related (default 10)"))),
     ("fetch_url", "Fetch one public URL and return its literal text (HTML or PDF), fenced. Blocks are reported, never bypassed.",
      S(url=STR("http(s) URL", True), max_chars=INT("truncate (default 20000)"))),
 ]
@@ -94,6 +100,12 @@ def call(name, a):
         vault.sync()
         return (f"saved: {vault._rel(path)} · from {res['url']} ({res['via']}, {res.get('version')})\n\n"
                 + net.fence(res["text"][: a.get("max_chars", 20000)], res["url"]))
+    if name == "biomed_lookup":
+        import biomed
+        if a["what"] not in biomed.WHAT:
+            raise ValueError("what must be one of " + ", ".join(biomed.WHAT))
+        d = biomed.lookup(a["what"], a["target"], a.get("n", 10))
+        return (net.fence(json.dumps(d, ensure_ascii=False, indent=1), f"bio {a['what']}: {a['target']}") if d else "no record") + "\n" + biomed.NOTE[a["what"]]
     if name == "fetch_url":
         import research_fetch
         out = research_fetch.fetch(a["url"])

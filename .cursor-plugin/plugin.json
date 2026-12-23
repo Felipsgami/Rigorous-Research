@@ -1,0 +1,12 @@
+{
+  "name": "rigorous-research",
+  "description": "Deep research with the rigour of a scientific paper, searched in the topic's language of origin first (any script), written in English, Portuguese, Spanish, French or German.",
+  "version": "1.5.0",
+  "author": {
+    "name": "Felipsgami"
+  },
+  "homepage": "https://github.com/Felipsgami/Rigorous-Research",
+  "repository": "https://github.com/Felipsgami/Rigorous-Research",
+  "license": "MIT",
+  "keywords": ["deep-research", "research", "literature-review", "citations", "open-access"]
+}

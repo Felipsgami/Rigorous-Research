@@ -51,5 +51,8 @@ When the text explains why a number changed, decompose the change into its compo
 ### Arithmetic runs in code, never in your head
 Every derived number (sum, ratio, conversion, percentage change, weighted mean) is computed with a one-line script, and the command goes to `temp/calculations.md` next to the result, so anyone can redo it.
 
+### Figures and tables you compute
+A figure is a claim. Write the script to a file in the run folder and let the engine run it: `research.py trace <tag> <script.py> --data <files read> --out <files written>`. It records script, data and output by hash in `temp/trace.json` and copies what the script printed to `temp/calculations.md`. Declare every data file, keep the data as received, and run `trace` again after any change: the gate (`figures-traceable`) refuses a figure whose script or data changed since. A figure taken from a source is credited in its caption with the citation, and its license is checked before publishing. The caption states what is plotted, unit, period and source of the data.
+
 ### Data from a dataset
 If the research uses a table or dataset (CSV, spreadsheet, official statistics), profile it in `temp/data-profile.md` before quoting any number: rows, columns, period covered, missing-value rate per column (warn above 5%, alert above 20%), impossible values, duplicates, and the official definition of every metric used.

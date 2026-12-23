@@ -1,0 +1,28 @@
+{
+  "name": "rigorous-research",
+  "version": "1.5.0",
+  "description": "Deep research with the rigour of a scientific paper: origin-language search enforced by the gate (Japanese, Chinese, Korean, Arabic and any script), question hygiene, 22 scholarly sources, legal open-access full text, a persistent vault, claim-citation checks, claim status, and Markdown/Word/PDF/LaTeX export with native equations.",
+  "author": {
+    "name": "Felipsgami",
+    "url": "https://github.com/Felipsgami"
+  },
+  "homepage": "https://github.com/Felipsgami/Rigorous-Research",
+  "repository": "https://github.com/Felipsgami/Rigorous-Research",
+  "license": "MIT",
+  "keywords": ["deep-research", "research", "codex", "claude-code", "agent-skills", "citations", "literature-review", "open-access", "multilingual", "japanese", "chinese", "korean", "arabic"],
+  "skills": "./",
+  "interface": {
+    "displayName": "Rigorous Research",
+    "shortDescription": "Deep research with verified citations and claim status",
+    "longDescription": "Frames the question so it does not contain its answer, searches 22 scholarly sources and the web in the topic's language of origin first (any script) and in several others, reads legal open-access full text, keeps every source in a persistent vault, drafts with every claim tied to a source note, attacks the draft with critics, checks that each citation says what its sentence claims, and exports to Markdown, Word with native equations, PDF and LaTeX. Writes in English, Portuguese, Spanish, French or German. Needs Python 3.9+ and a workspace with network access.",
+    "developerName": "Felipsgami",
+    "category": "Research",
+    "capabilities": ["Interactive", "Read", "Write"],
+    "websiteURL": "https://github.com/Felipsgami/Rigorous-Research",
+    "defaultPrompt": [
+      "Research this in depth and write a cited report: ",
+      "Do a literature review on ",
+      "Fact-check these claims: "
+    ]
+  }
+}

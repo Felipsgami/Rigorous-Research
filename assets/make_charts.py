@@ -69,7 +69,7 @@ def pipeline():
     steps = [("0", "Frame", "neutral question"), ("1", "Vault", "what is known"), ("2", "Plan", "five lenses"),
              ("3", "Sweep", "source notes"), ("4", "Coverage", "voices, disputes"), ("5", "Corpus critic", "one gap round"),
              ("6", "Draft", "once"), ("7", "Critics", "adversarial"), ("8", "Patch", "surgical"),
-             ("9", "Cite check", "claim vs note"), ("10", "Formulas", "and numbers"), ("11", "Gate", "16 checks"), ("12", "Deliver", "md docx pdf tex")]
+             ("9", "Cite check", "claim vs note"), ("10", "Formulas", "and numbers"), ("11", "Gate", "17 checks"), ("12", "Deliver", "md docx pdf tex")]
     W, H = 1200, 300
     b = [t(40, 46, "Thirteen steps, and a script checks what a script can count", "ink serif", 24, weight="bold"),
          t(40, 70, "Red steps end in a mechanical check that can fail the run; the rest are written by the model and reviewed by the next step.",
@@ -245,7 +245,7 @@ def guards():
              ("step N --status running", "the manifest is memory; resume picks up where it stopped"),
              ("stop-gate", "for a Stop hook: exit 2 while the run is mid-pipeline"),
              ("pause", "the user asked to stop: the session may end, the run resumes later"),
-             ("gate", "16 checks; three failed rounds and the run stays blocked-at-gate")]
+             ("gate", "17 checks; three failed rounds and the run stays blocked-at-gate")]
     for col, (title, rows, cls) in enumerate((("Network and input", left, "red"), ("Run control", right, "teal"))):
         x = 40 + col * 570
         b.append(t(x, 106, title, f"{cls} sans", 15, weight="bold"))

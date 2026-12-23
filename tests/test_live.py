@@ -36,6 +36,18 @@ class TestLive(unittest.TestCase):
         self.assertGreater(len(r["text"]), 6000)
         self.assertIn("Europe PMC", r["via"])
 
+    def test_biomedical_registries_answer(self):
+        import biomed
+        self.assertEqual(biomed.trial("NCT03429075")["enrolment"], 59)
+        p = biomed.paper("10.1056/NEJMoa1200303")
+        self.assertIn("retraction", [n["kind"] for n in p["notices"]])
+        self.assertEqual(biomed.lookup("cite", "Nature|1993|365|611|Rauscher")[0]["pmid"], "8413624")
+        self.assertIn("10.1016/j.cell.2021.06.021", [c["doi"] for c in biomed.preprint("10.1101/2020.12.31.424729")["candidates"]])
+        self.assertTrue(biomed.drug("rofecoxib")["chembl"]["withdrawn"])
+        self.assertGreater(biomed.variant("BRAF V600E", 5)["total"], 50)
+        self.assertTrue(biomed.disease("narcolepsy", 5)["targets"])
+        self.assertTrue(biomed.related("20855902", 5))
+
     def test_paywalled_without_open_copy_is_declared(self):
         r = oa.recover("10.1016/S0140-6736(97)11096-0")
         self.assertEqual(r["text"], "")

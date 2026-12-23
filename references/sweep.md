@@ -53,13 +53,24 @@ Good bibliographic research follows the dialogue, not just the famous names:
 - **theses and dissertations** hold much of the detailed work on a topic and save you from redoing what was done (national catalogues, ProQuest Dissertations, DART-Europe, university repositories);
 - relevant articles lead to **relevant journals** (read their recent issues) and to **researchers** (follow their profiles: ORCID, Google Scholar, national CV platforms such as Lattes in Brazil).
 
+### Biomedical papers against the record
+A paper says what was found; a registry keeps what was planned and what happened to the paper since. `research.py bio` asks the public services (no key), and `--tag <tag>` keeps the answer in `temp/bio/`.
+- **A trial that carries a claim:** `bio paper <DOI>` finds its registration, `bio trial <NCT>` shows it. Compare four things and write the differences in the note's Caveats: the main outcome (is it a registered *primary* one, at the registered time point?), the number of participants, the registration date against the start date, and whether results were posted. A headline built on a secondary outcome is said to be one. A registry entry can be edited, so a mismatch is checked in the record's history before it is asserted.
+- **Notices and comments:** `bio paper` lists the retractions, errata and expressions of concern that MEDLINE links to a paper; `meta` and `doi` read them too, next to Crossref's. Published comments are leads to a dispute (step 4): read them, never cite their existence as a refutation.
+- **A preprint:** `bio preprint <DOI>` before citing it. A published version found by title is a candidate to open; none found proves nothing. Numbers come from the published version.
+- **What a drug is:** `bio drug <name>` separates phase, approval, withdrawal and mechanism. "Approved" always names the regulator, the use and the year; the regulator's own document is the source to cite.
+- **A cancer variant, a disease gene:** `bio variant "BRAF V600E"` (evidence level and direction, with the paper behind each item) and `bio disease <name>` (an association score, which is not a probability and not a cause). Cite the paper, after reading it, never the score alone.
+- **No record is not a finding.** "NOT CHECKED" means that the service did not answer; "no record" means that this registry has none. Neither supports "there is no evidence that...".
+
+If your agent already has connectors for PubMed, ClinicalTrials.gov, bioRxiv or ChEMBL, they reach the same records and can be used instead; nothing here requires them.
+
 ### Where evidence lives, by field
 Always the most primary that exists. **Local before remote:** the script before a web search, a web search before reading a dozen pages.
 
 | Field | First | Then |
 |---|---|---|
 | any field | `research.py scholar "<query>"`: 17 literature sources in parallel, merged by DOI and title (`research.py sources` lists all 22 with scope and key) | web search and `research.py fetch <url>` for the literal page |
-| life sciences, medicine, psychology | `scholar -s europepmc,pubmed,openalex,core`; trials, including unpublished ones: `scholar -s trials`; bioRxiv/medRxiv arrive through Europe PMC (preprint: not peer-reviewed) | `research.py doi` for retractions; `fulltext` for the open copy |
+| life sciences, medicine, psychology | `scholar -s europepmc,pubmed,openalex,core`; trials, including unpublished ones: `scholar -s trials`; bioRxiv/medRxiv arrive through Europe PMC (preprint: not peer-reviewed) | `research.py doi` for retractions; `fulltext` for the open copy; the public record: "Biomedical papers against the record" below |
 | philosophy | Stanford Encyclopedia of Philosophy, Internet Encyclopedia of Philosophy, critical editions online; `scholar -s openalex,crossref,core,doaj,hal` and `-s books` (PhilPapers refuses automated access: search it by hand) | `scholar --type book` |
 | Japanese and Asian scholarship | `scholar -s jstage,cinii,openalex` with the query in the original script | national repositories |
 | physics, astronomy | `scholar -s arxiv,inspire,ads` (ADS needs a free key) | the journal of record |

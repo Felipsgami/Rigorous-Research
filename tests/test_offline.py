@@ -574,5 +574,148 @@ class TestCrawl(VaultCase):
         self.assertEqual([x["url"] for x in out["links"]], ["https://docs.example.org/a"])
 
 
+class TestBiomed(unittest.TestCase):
+    def setUp(self):
+        import biomed
+        self.b = biomed
+
+    def answer(self, table):
+        def get(url, params=None, *a, **k):
+            blob = url + " " + json.dumps(params or {})
+            return next(((v, 200) if v is not None else (None, 404) for key, v in table if key in blob), (None, 404))
+        return mock.patch.object(net, "get_json", get)
+
+    def study(self, kind="RESULT", **st):
+        return {"hasResults": False, "protocolSection": {
+            "identificationModule": {"nctId": "NCT01234567", "briefTitle": "T"}, "statusModule": {"studyFirstSubmitDate": "2019-05-01", **st},
+            "outcomesModule": {"primaryOutcomes": [{"measure": "A", "timeFrame": "6 weeks"}]},
+            "referencesModule": {"references": [{"pmid": "111", "type": kind}]}}}
+
+    def test_registration_date_compared_at_shared_precision(self):
+        late = lambda start: self.b._trial(self.study(startDateStruct={"date": start}))["registered_after_start"]
+        self.assertTrue(late("2019-04"))
+        self.assertFalse(late("2019-05"))
+        self.assertFalse(late("2019-05-20"))
+        self.assertTrue(late("2019-04-30"))
+
+    def test_background_citation_is_not_the_trial(self):
+        for kind, n in (("RESULT", 1), ("DERIVED", 1), ("BACKGROUND", 0)):
+            with self.answer([("ReferencePMID", {"studies": [self.study(kind)]})]):
+                self.assertEqual(len(self.b.trials_of("111")), n, kind)
+        with self.answer([("ReferencePMID", {"studies": [self.study(startDateStruct={"date": "2014-01"})]})]):
+            self.assertEqual(self.b.trials_of("111", "2013"), [], "a trial cannot start after its own report")
+            self.assertEqual(len(self.b.trials_of("111", "2014")), 1)
+
+    def test_notices_direction_and_unlinked_retraction(self):
+        rec = {"commentCorrectionList": {"commentCorrection": [
+            {"type": "Retraction of", "reference": "X"}, {"type": "Erratum in", "reference": "J. 2014. doi: 10.1000/E1."},
+            {"type": "Comment in", "reference": "J. 2015", "id": "7"}]}}
+        n, c = self.b.notices(rec)
+        self.assertEqual([(x["kind"], x["doi"], x["date"]) for x in n], [("erratum", "10.1000/e1", "2014")])
+        self.assertEqual(c[0]["pmid"], "7")
+        self.assertEqual(self.b.notices({"pubTypeList": {"pubType": ["Retracted Publication"]}})[0][0]["kind"], "retraction")
+
+    def test_citation_must_agree_on_volume_and_page(self):
+        r = {"resultList": {"result": [{"source": "MED", "id": "1", "title": "T", "pageInfo": "611-3", "journalInfo": {"volume": "365"}}]}}
+        with self.answer([("europepmc", r)]):
+            self.assertEqual(len(self.b.lookup("cite", "Nature|1993|365|611|Rauscher")), 1)
+            self.assertEqual(self.b.lookup("cite", "Nature|1993|999|611|Rauscher"), [])
+        with self.assertRaises(ValueError):
+            self.b.lookup("cite", "Nature|1993")
+
+    def test_down_is_not_absent(self):
+        with mock.patch.object(net, "get_json", return_value=(None, 503)):
+            with self.assertRaises(self.b.Unavailable):
+                self.b.trial("NCT01234567")
+            found, problem = research.all_notices("10.1000/x", {"updated-by": [{"type": "erratum", "DOI": "10.1000/e"}]})
+        self.assertEqual(len(found), 1)
+        self.assertIn("not checked", problem)
+
+    def test_notices_merged_once(self):
+        with mock.patch.object(self.b, "editorial", return_value=[("erratum", "10.1000/e", "2014"), ("retraction", "10.1000/r", "2015")]):
+            found, _ = research.all_notices("10.1000/x", {"updated-by": [{"type": "correction", "DOI": "10.1000/E"}]})
+        self.assertEqual([d for _, d, _ in found], ["10.1000/E", "10.1000/r"])
+
+    def test_brand_name_reaches_the_regulator_by_ingredient(self):
+        app = {"results": [{"application_number": "NDA021588", "submissions": [{"submission_type": "ORIG", "submission_status": "AP", "submission_status_date": "20030418"}]},
+                           {"application_number": "ANDA1", "submissions": []}]}
+        mol = {"molecules": [{"molecule_chembl_id": "C1", "pref_name": "IMATINIB", "max_phase": "4.0"}]}
+        with self.answer([("IMATINIB", app), ("api.fda.gov", None), ("pref_name__iexact", {"molecules": []}), ("synonym__iexact", mol), ("chembl", {})]):
+            d = self.b.drug("Gleevec")
+        self.assertEqual([a["application"] for a in d["fda_applications"]], ["NDA021588"])
+        self.assertTrue(d["chembl"]["max_phase"].startswith("approved"))
+
+    def test_preprint_candidate_is_not_a_link(self):
+        table = [("api.biorxiv.org/details/biorxiv", {"collection": [{"title": "Counting neurons across cortical areas", "version": "1", "published": "NA"}]}),
+                 ("api.crossref.org", {"message": {"author": [{"family": "Doe"}]}}),
+                 ("europepmc", {"resultList": {"result": [{"source": "MED", "id": "1", "doi": "10.1000/f", "title": "Counting neurons across cortical areas."}]}})]
+        with self.answer(table):
+            d = self.b.preprint("10.1101/2020.01.01.000001")
+        self.assertEqual((d["published_doi"], d["candidates"][0]["doi"]), ("", "10.1000/f"))
+
+    def test_post_only_to_listed_hosts(self):
+        with mock.patch.object(net, "_host_is_public", return_value=True), mock.patch("requests.post") as post:
+            for u in ("https://example.org/graphql", "http://civicdb.org/api/graphql"):
+                with self.assertRaises(net.Refused):
+                    net.post_json(u, {})
+            post.assert_not_called()
+
+
+class TestTraceAndExtend(VaultCase):
+    def setUp(self):
+        super().setUp()
+        self.dir = self.tmp
+        self.p = fx.build(self.dir, "fig-run")
+        (self.p / "data.csv").write_text("a,1\nb,2\n", encoding="utf-8")
+        (self.p / "plot.py").write_text("open('fig.png','wb').write(open('data.csv','rb').read()); print('total 3')", encoding="utf-8")
+        self.rep = self.p / "report.md"
+
+    def run_cmd(self, *args):
+        r = subprocess.run([sys.executable, str(SCRIPTS / "research.py"), "--dir", str(self.dir), *args], capture_output=True, text=True, encoding="utf-8")
+        return r.returncode, r.stdout + r.stderr
+
+    def figures(self, text):
+        return research.check_figures(text, self.rep, self.p)[1]
+
+    def test_traced_figure_and_what_breaks_it(self):
+        md = "![Counts](fig.png)\n"
+        self.assertIn("not found", self.figures(md)[0])
+        rc, out = self.run_cmd("trace", "fig-run", "plot.py", "--data", "data.csv", "--out", "fig.png")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.figures(md), [])
+        self.assertIn("total 3", (self.p / "temp" / "calculations.md").read_text(encoding="utf-8"))
+        (self.p / "data.csv").write_text("a,9\n", encoding="utf-8")
+        self.assertIn("data.csv changed", self.figures(md)[0])
+        self.assertTrue(self.figures(md.replace("Counts", "Counts [1]")), "a citation does not excuse a stale trace")
+
+    def test_untraced_figure_needs_a_source(self):
+        (self.p / "map.png").write_bytes(b"x")
+        self.assertIn("neither traced", self.figures("![Map](map.png)\n")[0])
+        self.assertEqual(self.figures("![Map](map.png)\n\n*Figure 1. Map of sites [2].*\n"), [])
+        self.assertTrue(self.figures("![x](https://example.org/a.png)\n"))
+        self.assertEqual(self.figures("```\n![Map](map.png)\n```\n"), [])
+
+    def test_trace_refuses_a_figure_it_did_not_write(self):
+        (self.p / "old.png").write_bytes(b"x")
+        os.utime(self.p / "old.png", (1, 1))
+        rc, out = self.run_cmd("trace", "fig-run", "plot.py", "--out", "old.png")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("not written by this run", out)
+        self.assertFalse((self.p / "temp" / "trace.json").exists())
+
+    def test_extends_points_to_the_earlier_run(self):
+        self.rep.write_text("> [!question] To verify: the 2019 figure\n", encoding="utf-8")
+        rc, out = self.run_cmd("init", "second look", "--extends", "fig-run")
+        self.assertEqual(rc, 0, out)
+        new = next(d for d in Path(self.dir).glob("second-look-*"))
+        e = (new / "temp" / "earlier.md").read_text(encoding="utf-8")
+        for want in ("What does dopamine signal?", "the 2019 figure", "10.1126/science.275.5306.1593", "fig-run/sources/s01-schultz.md"):
+            self.assertIn(want, e)
+        self.assertEqual(json.loads((new / "run.json").read_text(encoding="utf-8"))["extends"], "fig-run")
+        n = len(list(Path(self.dir).glob("*/run.json")))
+        self.assertNotEqual(self.run_cmd("init", "third", "--extends", "no-such-run")[0], 0)
+        self.assertEqual(len(list(Path(self.dir).glob("*/run.json"))), n)
+
+
 if __name__ == "__main__":
     unittest.main()

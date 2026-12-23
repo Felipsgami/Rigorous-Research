@@ -1,8 +1,8 @@
-# Seeded-error benchmark · 2026-12-12
+# Seeded-error benchmark · 2026-12-23
 
 Control run (correct): **passed, no false alarm**
 
-Planted errors caught: **21 of 21**
+Planted errors caught: **23 of 23**
 
 | Planted error | Caught by | Result |
 |---|---|---|
@@ -17,6 +17,8 @@ Planted errors caught: **21 of 21**
 | citation number without an entry | `bibliography` | CAUGHT |
 | same work listed twice | `no-duplicate-entries` | CAUGHT |
 | chatbot trace pasted into the text | `no-process-leaks` | CAUGHT |
+| figure with no code, data or source behind it | `figures-traceable` | CAUGHT |
+| data changed after the figure was made | `figures-traceable` | CAUGHT |
 | language of origin missing from the sources | `source-languages` | CAUGHT |
 | checker skipped at standard level | `checker-ran` | CAUGHT |
 | invented DOI | `dois-exist` | CAUGHT |

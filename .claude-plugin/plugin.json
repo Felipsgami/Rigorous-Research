@@ -1,0 +1,20 @@
+{
+  "name": "rigorous-research",
+  "description": "Deep research with the rigour of a scientific paper: origin-language search enforced by the gate (Japanese, Chinese, Korean, Arabic and any script), question hygiene, 22 scholarly sources, legal open-access full text, a persistent vault, claim-citation checks, claim status, and Markdown/Word/PDF/LaTeX export with native equations.",
+  "version": "1.5.0",
+  "author": {
+    "name": "Felipsgami",
+    "url": "https://github.com/Felipsgami"
+  },
+  "homepage": "https://github.com/Felipsgami/Rigorous-Research",
+  "repository": "https://github.com/Felipsgami/Rigorous-Research",
+  "license": "MIT",
+  "keywords": ["deep-research", "research", "literature-review", "citations", "fact-check", "open-access", "academic", "portuguese"],
+  "skills": ["./"],
+  "mcpServers": {
+    "rigorous-research": {
+      "command": "python",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/mcp_server.py"]
+    }
+  }
+}

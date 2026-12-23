@@ -30,6 +30,8 @@ If your browsing tool returns a summary of a page rather than its text, say so i
 
 **Search widely, then merge.** Use the scholarly indexes your tools reach (OpenAlex, Crossref, Semantic Scholar, Europe PMC, PubMed, arXiv, CORE, DOAJ, HAL, OpenAIRE, DataCite, Zenodo, J-STAGE, CiNii, INSPIRE, ERIC, ClinicalTrials.gov; SEC EDGAR or FRED for companies and economic data), in the topic's languages, and treat records of the same DOI or the same title and year as one work.
 
+**Biomedical claims: compare the paper with the public record.** For a trial, open its registration (ClinicalTrials.gov or the registry it names) and compare the main outcome, the time point, the number of participants and the registration date with the paper; a headline built on a secondary outcome is said to be one. For any paper, look at the notices PubMed links to it (retraction, erratum, expression of concern). For a preprint, look for the published version and take the numbers from it. For a drug, "approved" names the regulator, the use and the year. Finding no record proves nothing: say where you looked.
+
 ## 4. Map before drafting
 - Count **independent voices**: copies of the same release, the same DOI or the same text are one voice.
 - Coverage per item: well covered (3+ voices), adequate (2), thin (1), uncovered (0).

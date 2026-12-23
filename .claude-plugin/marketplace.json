@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "rigorous-research",
+  "owner": {
+    "name": "Felipsgami",
+    "url": "https://github.com/Felipsgami"
+  },
+  "description": "Install Rigorous Research as a Claude Code plugin.",
+  "plugins": [
+    {
+      "name": "rigorous-research",
+      "source": "./",
+      "description": "Deep research with the rigour of a scientific paper, searched in the topic's language of origin first (any script), written in English, Portuguese, Spanish, French or German.",
+      "license": "MIT",
+      "keywords": ["deep-research", "research", "literature-review", "citations", "open-access"]
+    }
+  ]
+}

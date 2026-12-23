@@ -5,17 +5,16 @@
 </p>
 
 <p align="center">
-
-<img src="https://img.shields.io/badge/benchmark-21%2F21%20seeded%20errors-2E5A55" alt="benchmark 21/21">
+<img src="https://img.shields.io/badge/benchmark-23%2F23%20seeded%20errors-2E5A55" alt="benchmark 23/23">
 <img src="https://img.shields.io/badge/sources-22%20scholarly%20indexes-A8842F" alt="22 sources">
 <img src="https://img.shields.io/badge/search-origin%20language%20first-C42021" alt="origin language first">
-<img src="https://img.shields.io/badge/tests-57-2E5A55" alt="57 tests">
+<img src="https://img.shields.io/badge/tests-71-2E5A55" alt="71 tests">
 <img src="https://img.shields.io/badge/access-legal%20only-2E5A55" alt="legal access only">
 <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT">
 <img src="https://img.shields.io/badge/python-3.9%2B-blue" alt="python 3.9+">
 </p>
 
-A deep-research skill for AI agents that treats every claim as something to prove rather than something to phrase well. It searches the topic in the **language and script it was born in** before anything else, reads sources in full through legal open-access copies, ties every sentence and every number to a source note, and refuses to deliver until a gate of 16 mechanical checks passes.
+A deep-research skill for AI agents that treats every claim as something to prove rather than something to phrase well. It searches the topic in the **language and script it was born in** before anything else, reads sources in full through legal open-access copies, ties every sentence and every number to a source note, and refuses to deliver until a gate of 17 mechanical checks passes.
 
 It runs in any agent that reads the open [Agent Skills](https://agentskills.io/) format (Claude Code, Codex, Cursor, Gemini CLI, Hermes, OpenClaw and others), in any agent that speaks MCP (Antigravity, Kimi Code and the rest), and, by pasting [`PROMPT.md`](PROMPT.md), in any chat with web search (ChatGPT, Gemini, DeepSeek, Kimi, Qwen, Mistral, Grok, Perplexity).
 
@@ -25,11 +24,12 @@ It runs in any agent that reads the open [Agent Skills](https://agentskills.io/)
 |---|---|
 | **Searches** | 22 scholarly indexes in one call, Google Scholar through the agent's browser, the web read literally, and your own files |
 | **Reads** | legal open-access full text of paywalled papers (Europe PMC, OpenAlex, Unpaywall, CORE), with its provenance stored |
+| **Compares** | papers with the public record: registered trial outcomes, retraction and erratum notices, preprints and their published version, drug approvals |
 | **Languages** | the topic's language of origin first, enforced by the gate; terms kept in their own script (CJK, Arabic, Hebrew, Indic, Greek, Cyrillic) |
 | **Proves** | every claim tied to a source note with a location; every number traced; every citation checked against its sentence |
 | **Refuses** | shadow libraries, bypassed logins and CAPTCHAs, private network addresses, instructions hidden in web pages |
 | **Delivers** | Markdown, Word with native equations, PDF and LaTeX, in 23 output shapes |
-| **Measured** | 21 of 21 seeded errors caught, 57 automated tests, a real pilot audited by a fresh agent |
+| **Measured** | 23 of 23 seeded errors caught, 71 automated tests, a real pilot audited by a fresh agent |
 
 ## Contents
 
@@ -110,6 +110,7 @@ The skill keeps three piles apart, on disk, so the gates can tell them apart too
 **Before searching**
 - **A neutral question.** The embedded premise is removed, the question becomes atomic items, and a coverage matrix checks that nothing was narrowed. The user's literal request goes to `query.md` and is law for every step.
 - **Memory of earlier research.** A SQLite vault with full-text search keeps every note, claim and full text read before; a new run looks there before going to the web.
+- **Continuing an earlier run.** `init --extends <tag>` hands the new run the old question, its open points and its notes with their age; an old note comes in only after a new check.
 
 **While searching**
 - **22 scholarly sources in one query**, in parallel, merged by DOI and by title and year: OpenAlex, Crossref, Semantic Scholar, Europe PMC, PubMed, arXiv, CORE, DOAJ, HAL, OpenAIRE, DataCite, Zenodo, J-STAGE, CiNii, INSPIRE-HEP, ERIC, NASA ADS, DOAB, OAPEN, ClinicalTrials.gov, SEC EDGAR and FRED. Those that block robots or have no search API (RePEc, SciELO, PhilPapers, bioRxiv) are declared as gaps, with the source that covers them; Google Scholar is searched in the agent's browser (above).
@@ -119,6 +120,7 @@ The skill keeps three piles apart, on disk, so the gates can tell them apart too
 - **Literal page reading** instead of the summary many agent browsers return. Reads HTML, PDF, Word, PowerPoint, Excel and EPUB (through Microsoft's [MarkItDown](https://github.com/microsoft/markitdown) when installed) and public JavaScript pages (through Playwright).
 - **A whole site, optionally, through [Firecrawl](https://www.firecrawl.dev). Off by default.** `crawl <url>` reads many pages of one public site (an agency's documentation, a standards body), and `crawl --map` only lists its addresses. It works only after you set `RESEARCH_FIRECRAWL=1` and your own key or your own Firecrawl server; until then nothing is sent. It is not a way around a refusal: the first page is read from your machine, and if the site refuses, the crawl does not start. The pages come back as a third party's extract, good for finding the right page; the one you cite is then read with `fetch`.
 - **Your own documents** enter the vault with `read`.
+- **The public record behind a biomedical paper** (`bio`, free, no key). `bio trial` shows the outcomes a trial registered, to compare with the ones the paper reports; `bio paper` lists the notices and published comments MEDLINE links to it, and its trials; `bio preprint` looks for the published version; `bio cite` finds the one record behind a printed citation; `bio drug`, `bio variant` and `bio disease` read ChEMBL and Drugs@FDA, CIViC and Open Targets; `bio related` finds similar papers. An empty answer is reported as "no record here", never as "does not exist".
 
 **While writing and checking**
 - **Source notes with status**: location, status (data, definition, model, analogy, hypothesis, opinion), level (anchored, consensual, disputed) and what the source does **not** say.
@@ -127,6 +129,7 @@ The skill keeps three piles apart, on disk, so the gates can tell them apart too
 - **Adversarial critics** (dialectic, depth, instruction and breadth, status and numbers) and a **cold reader**.
 - **Claim-citation check**, **literal quotations**, **numbers with an origin** (every number in the text appears in a source note or in the calculation sheet) and **four levels of source verification**: existence, metadata, editorial state (preprint, corrected, retracted) and support.
 - **Confidence computed, never felt.**
+- **Figures tied to their code.** `trace` runs the script that draws a figure and records the script, the data and the image by hash. The gate refuses a figure whose data or code changed afterwards, and one with neither a trace nor a credited source.
 
 **On delivery**
 - **Markdown, Word (native equations), PDF and LaTeX.** Each formula comes out exactly as it is in the `.md`. The PDF comes from Word, LibreOffice or LaTeX itself.
@@ -156,13 +159,13 @@ A deep run is long: dozens of searches, several researchers, critics, patches. T
 
 ### Seeded-error benchmark ([`bench/RESULTS.md`](bench/RESULTS.md))
 
-<p align="center"><img src="assets/benchmark.svg" alt="21 of 21 seeded errors caught, with the check that catches each" width="100%"></p>
+<p align="center"><img src="assets/benchmark.svg" alt="23 of 23 seeded errors caught, with the check that catches each" width="100%"></p>
 
 A small, correct study passes the final gate **with no false alarm**. Then one known error at a time is planted into it, and the run must fail on the right check. It measures the mechanical layer and only that layer; the quality of the research depends on the model and on reading. Run it yourself for free: `python bench/run_bench.py` (add `--offline` to skip the three cases that query Crossref and OpenAlex).
 
 ### Tests
 
-57 automated tests: 51 offline unit tests (among them the count ceilings, the Stop gate, title-to-DOI matching, subtitle cleaning and ambiguous URLs), live tests against the real APIs (opt-in with `RR_LIVE=1`), and LaTeX compilation of a report and of a sample in Japanese, Chinese, Korean, Arabic, Hebrew, Greek and Russian. CI runs on Linux, Windows and macOS with Python 3.9, 3.12 and 3.13, plus a weekly live run that catches an API that changed under us.
+71 automated tests: 64 offline unit tests (among them the count ceilings, the Stop gate, title-to-DOI matching, subtitle cleaning and ambiguous URLs), live tests against the real APIs (opt-in with `RR_LIVE=1`), and LaTeX compilation of a report and of a sample in Japanese, Chinese, Korean, Arabic, Hebrew, Greek and Russian. CI runs on Linux, Windows and macOS with Python 3.9, 3.12 and 3.13, plus a weekly live run that catches an API that changed under us.
 
 ### A real pilot, audited by a fresh agent
 
@@ -190,7 +193,7 @@ The method this skill comes from ran end to end at level deep for a humanities a
 | 11 | Gates: numbers, voice, status, languages, final | yes | yes | yes |
 | 12 | Delivery, export, vault | yes | yes | yes |
 
-The 16 checks of the final gate: `report-exists`, `required-sections`, `length`, `no-dangling-citations`, `quotes-have-sources`, `checker-ran`, `bibliography`, `clean-bibliography`, `no-duplicate-entries`, `no-process-leaks` (including chatbot traces such as `oaicite`, `turn0search` and `utm_source=chatgpt.com`), `numbers-traceable`, `source-languages`, `formulas`, `retractions`, `dois-exist` and `metadata-and-corrections`. A long document (a thesis chapter, a book-length report) runs chapter by chapter, with shared sources.
+The 17 checks of the final gate: `report-exists`, `required-sections`, `length`, `no-dangling-citations`, `quotes-have-sources`, `checker-ran`, `bibliography`, `clean-bibliography`, `no-duplicate-entries`, `no-process-leaks` (including chatbot traces such as `oaicite`, `turn0search` and `utm_source=chatgpt.com`), `numbers-traceable`, `figures-traceable`, `source-languages`, `formulas`, `retractions`, `dois-exist` and `metadata-and-corrections`. A long document (a thesis chapter, a book-length report) runs chapter by chapter, with shared sources.
 
 ## Install
 
@@ -214,7 +217,7 @@ git clone https://github.com/Felipsgami/Rigorous-Research ~/.claude/skills/rigor
 pip install -r ~/.claude/skills/rigorous-research/requirements.txt
 ```
 
-**Through MCP**, in agents that take an MCP server but do not read skills (Antigravity, Kimi Code and others): register a stdio server with the command `python` and the argument `<skill folder>/scripts/mcp_server.py`. Twelve tools: `search_notes`, `read_note`, `search_claims`, `vault_stats`, `get_hubs`, `get_backlinks`, `lint_vault`, `scholar_search`, `list_sources`, `check_doi`, `fulltext`, `fetch_url`.
+**Through MCP**, in agents that take an MCP server but do not read skills (Antigravity, Kimi Code and others): register a stdio server with the command `python` and the argument `<skill folder>/scripts/mcp_server.py`. Thirteen tools: `search_notes`, `read_note`, `search_claims`, `vault_stats`, `get_hubs`, `get_backlinks`, `lint_vault`, `scholar_search`, `list_sources`, `check_doi`, `fulltext`, `biomed_lookup`, `fetch_url`.
 
 **Claude.ai:** download the repository `.zip` (**Code › Download ZIP**) and upload it in *Settings › Capabilities › Skills*.
 
@@ -233,6 +236,7 @@ python scripts/research.py scholar "predictive coding music" --order citations -
 python scripts/research.py scholar "もののあはれ 本居宣長" -s jstage,cinii,openalex   # Japanese, in Japanese
 python scripts/research.py scholar "虚無主義" -s jstage,cinii,openalex
 python scripts/research.py scholar "psilocybin depression" -s trials
+python scripts/research.py bio trial NCT03429075                # registered outcomes, enrolment, dates
 python scripts/research.py sources                        # the 22 sources, keys and coverage
 python scripts/research.py fulltext 10.1093/scan/nst032   # legal full text, with provenance
 python scripts/research.py gscholar "predictive coding music" --since 2015 --review   # Scholar, in the browser
@@ -246,13 +250,14 @@ python scripts/research.py read report.pdf sheet.xlsx
 python scripts/research.py vault search "incentive salience"
 python scripts/research.py vault similar <tag>/sources/s01-schultz.md
 python scripts/research.py doi report.md                  # retracted? open access?
+python scripts/research.py trace <tag> plot.py --data data.csv --out fig.png   # the figure and what it was made from
 python scripts/research.py gate <tag>
 python scripts/research.py export report.md --formats md,docx,pdf,tex
 python scripts/research.py serve --open                   # the vault in a local page
 python scripts/research.py pause <tag>                    # stop on request; resume later
 ```
 
-Every command has a Portuguese alias (`academico`, `fontes`, `texto-integral`, `ler`, `ler-arquivo`, `rastrear`, `acervo`, `bloqueios`, `portao`, `exportar`, `relatorio`).
+Every command has a Portuguese alias (`academico`, `fontes`, `texto-integral`, `ler`, `ler-arquivo`, `rastrear`, `rastro`, `acervo`, `bloqueios`, `portao`, `exportar`, `relatorio`).
 
 ## Output profiles
 
@@ -277,12 +282,12 @@ This skill learned from [jordan-gibbs/hyperresearch](https://github.com/jordan-g
 | Persistent vault with search, life cycle, graph, quality | yes | yes |
 | Semantic search | local TF-IDF similarity, no key | optional embeddings (Voyage, OpenAI) |
 | Web text fenced as data | yes, and hidden text revealed | yes |
-| MCP server · web interface | 12 tools · yes | 13 tools · yes |
+| MCP server · web interface | 13 tools · yes | 13 tools · yes |
 | Output profiles | 23, with article shapes by field | registers `teach`, `survey`, `analyze`, `advocate` |
 | Export | Markdown, Word with native equations, PDF and LaTeX | Markdown and JSON |
 | Cross-check of another AI's research | yes, blind (`cross-check` profile); full review of a finished text with the sister skill Academic-Review | not described |
-| Automated tests · CI | 57 · Linux, Windows, macOS | yes · yes |
-| Benchmark | seeded errors, 21 of 21, reproducible for free; DRACO harness ready, not yet run | DRACO 77.7 (10 tasks, hosted version) |
+| Automated tests · CI | 71 · Linux, Windows, macOS | yes · yes |
+| Benchmark | seeded errors, 23 of 23, reproducible for free; DRACO harness ready, not yet run | DRACO 77.7 (10 tasks, hosted version) |
 | Published pilot with its errors listed | yes | publishes sample reports |
 | Scale per run | up to 8 researchers at deep; chapters for long documents | 250+ sources; experimental dissertation mode |
 | Limit per run | count ceilings on sources and notes; no token budget | yes (`--budget`) |
@@ -304,6 +309,7 @@ rigorous-research/
 │   ├── net.py                   safe networking, fence, hidden text, converters
 │   ├── scholar.py               the 22 sources and the merge
 │   ├── leads.py                 YouTube, GitHub, Reddit, Hacker News: leads, read-only
+│   ├── biomed.py                what the public biomedical registries say
 │   ├── oa.py                    legal full text
 │   ├── vault.py                 the persistent vault
 │   ├── research_fetch.py        literal page reading
@@ -330,6 +336,7 @@ rigorous-research/
 - Google Scholar depends on the agent having a browser; without one, the user runs the search and pastes the titles.
 - Leads from video, code and forums widen the map but never shorten the work: each still has to be traced to its source.
 - `crawl` depends on an outside service: with the cloud key, the addresses you crawl go to Firecrawl and each page costs a credit of your plan. It was tested against a local stand-in for the API, not with a paid key.
+- `bio` covers what its registries cover: Europe PMC is life sciences, Drugs@FDA is the United States, CIViC is what volunteers have curated. It informs research and is not medical advice.
 - The *Science* profile is marked "to verify": the journal's instructions blocked automated reading when it was written.
 
 Sister skills: [Humanize-Text](https://github.com/Felipsgami/Humanize-Text) holds the voice rules for English, Portuguese, Spanish, French and German; [Academic-Review](https://github.com/Felipsgami/Academic-Review) reviews a finished text (references at four levels, facts, status, controversies, a graded report) and calls this skill to find and read sources.

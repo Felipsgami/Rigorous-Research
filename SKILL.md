@@ -21,7 +21,7 @@ Two things make AI research go wrong more than anything else: the question alrea
 ## Rules that always hold
 1. **The question is law.** The user's literal request goes to `query.md` once; every step and every helper receives it whole, never paraphrased: pasted when short (up to ~150 words), by path ("read `<path>/query.md` in full, it is law") when long. Packaging (destination, format, length, output language) lives in `decomposition.json`.
 2. **Question hygiene before any search:** no query, brief or sub-question builds in the conclusion. Ask for status and disagreement, not a verdict (`references/status-check.md`).
-3. **Nothing without evidence.** Every claim in the final text points to a source note in `sources/` with an exact location, and every number in the text appears in a note or in `temp/calculations.md`. What is uncertain becomes `> [!question] To verify` and is not asserted. Verify before cutting.
+3. **Nothing without evidence.** Every claim in the final text points to a source note in `sources/` with an exact location, every number in the text appears in a note or in `temp/calculations.md`, and every figure is traced to its script and data (`trace`) or credited to a source. What is uncertain becomes `> [!question] To verify` and is not asserted. Verify before cutting.
 4. **Patch, never regenerate.** Once the draft exists, every change is a surgical edit of a quoted excerpt. Anything that needs a section rewritten is structural and goes to the report as a suggestion.
 5. **Consensus counts voices, not links** (`research.py independence`).
 6. **Read what you cite.** Search the vault before the web (`vault search`); read pages literally (`fetch`), papers in full through their legal open copy (`fulltext`), the user's documents with `read`. A note built only on an abstract or on a tool's summary says so in `access:` and never supports a quotation or a number it does not state verbatim.
@@ -68,9 +68,12 @@ Two things make AI research go wrong more than anything else: the question alrea
 | many pages of one public site (optional, **off by default**) | `crawl <url> --tag <tag> [--limit 25] [--map] [--dry-run]`, only when the user has turned Firecrawl on; its text is an extract: read the page you cite with `fetch` |
 | the user's own documents | `read <file.pdf/.docx/.pptx/.xlsx/.epub/.html>` |
 | existence, retraction, metadata | `doi <file or DOIs>` · `meta research/<tag>/sources` |
+| the public record behind a biomedical paper | `bio trial <NCT>` · `bio paper <DOI or PMID>` (notices, comments, trials) · `bio preprint <DOI>` · `bio cite "<title>"` or `"journal\|year\|volume\|page\|author"` · `bio drug\|variant\|disease <name>` · `bio related <PMID>` |
+| a figure or table you computed | `trace <tag> <script.py> --data <files> --out <files>` |
 | Google Scholar, in the agent's browser | `gscholar "<query>" [--since Y] [--review]` (URLs and procedure) · `resolve --file <titles.txt>` (titles → DOIs) |
 | leads, never evidence: talks, repos, threads | `leads youtube search\|subs\|info` · `leads github search\|issues\|readme` · `leads reddit search\|thread` · `leads hn search` (`--tag` saves to `temp/leads/`) |
 | sites to open by hand | `blocked <tag>` |
+| continuing an earlier run | `init "<slug>" --extends <tag>` → `temp/earlier.md` |
 | long runs | `init ... --max-sources N --max-notes N` (count ceilings checked at each step) · `stop-gate` (for a Stop hook) · `pause <tag>` |
 | vault upkeep | `vault sync · enrich · lint · dedup · hubs · backlinks · status · stats · export · import` |
 | the run in numbers | `report <tag>` |
@@ -86,7 +89,7 @@ The script blocks the export on a formula error, counts native equations and LaT
 
 ## Files
 - `references/` · one file per step, plus `profiles.md` (all output shapes, including papers by field) and `status-check.md` (the truth gate)
-- `scripts/research.py` · the engine; `net.py` (safe network, fence, converters), `scholar.py` (22 sources), `leads.py` (YouTube, GitHub, Reddit, Hacker News, read-only), `oa.py` (legal full text), `vault.py` (persistent index), `research_fetch.py` (literal pages), `site_crawl.py` (optional crawl through Firecrawl, off by default), `md_tex.py` (LaTeX), `latex_omml.py` and `md_docx.py` (Word without pandoc), `mcp_server.py`, `serve.py`
+- `scripts/research.py` · the engine; `net.py` (safe network, fence, converters), `scholar.py` (22 sources), `biomed.py` (public biomedical registries), `leads.py` (YouTube, GitHub, Reddit, Hacker News, read-only), `oa.py` (legal full text), `vault.py` (persistent index), `research_fetch.py` (literal pages), `site_crawl.py` (optional crawl through Firecrawl, off by default), `md_tex.py` (LaTeX), `latex_omml.py` and `md_docx.py` (Word without pandoc), `mcp_server.py`, `serve.py`
 - `tests/` and `bench/` · offline tests, live tests, the seeded-error benchmark
 - `PROMPT.md` · the whole method in one file, to paste into any chat assistant that does not load skills
 
