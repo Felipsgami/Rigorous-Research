@@ -265,7 +265,8 @@ def main():
            "reach.svg": reach(), "guards.svg": guards()}
     HERE.mkdir(exist_ok=True)
     for name, text in out.items():
-        (HERE / name).write_text(text, encoding="utf-8", newline="\n")
+        with open(HERE / name, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
         print("wrote", name)
 
 

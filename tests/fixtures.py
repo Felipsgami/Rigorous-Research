@@ -135,7 +135,6 @@ def build(base, tag="bench-run", level="light"):
     p = Path(base) / tag
     (p / "sources").mkdir(parents=True, exist_ok=True)
     (p / "temp").mkdir(parents=True, exist_ok=True)
-    w = lambda f, t: (p / f).write_text(t, encoding="utf-8", newline="\n") if hasattr(Path, "write_text") else None
     (p / "sources" / "s01-schultz.md").write_text(SCHULTZ, encoding="utf-8")
     (p / "sources" / "s02-berridge.md").write_text(BERRIDGE, encoding="utf-8")
     (p / "sources" / "s03-wiki.md").write_text(WIKI, encoding="utf-8")
